@@ -35,8 +35,12 @@ def check():
 
 
 def fetch(filename):
-    return subprocess.check_output(['curl', '-fsSL', '--proto', '=https', '--retry', '3',
-                                    '--max-time', '120', FEED + quote(filename, safe='+')])
+    try:
+        return subprocess.check_output(['curl', '-fsSL', '--proto', '=https', '--retry', '3',
+                                        '--retry-all-errors', '--connect-timeout', '15',
+                                        '--max-time', '120', FEED + quote(filename, safe='+')])
+    except subprocess.CalledProcessError as exc:
+        raise ConnectionError('Download failed: ' + FEED + filename) from exc
 
 
 class Listing(HTMLParser):
@@ -61,7 +65,7 @@ def catalog():
                 index[item['Package']] = (item['Filename'].removeprefix('./'), item['SHA256sum'])
         if 'luci-app-passwall' in index:
             return index
-    except (subprocess.CalledProcessError, gzip.BadGzipFile):
+    except (ConnectionError, gzip.BadGzipFile, EOFError):
         pass
     print('No usable Packages.gz; using HTTPS directory listing without index hashes')
     listing = Listing()
@@ -94,7 +98,10 @@ def configure():
     require(TARGET in defaults and 'CONFIG_PACKAGE_kmod-mt7915-firmware=y' in defaults,
             'CR6608 target or wireless firmware not selected')
     source = set(re.findall(r'^Package: (\S+)', Path('tmp/.packageinfo').read_text(), re.M))
-    ai = catalog()
+    cache = ROOT / 'ai-cache'
+    pinned = json.loads((cache / 'index.json').read_bytes())
+    ai = dict(pinned)
+    queried = False
     local, external, pending = set(), {}, []
     for line in (ROOT / 'packages.txt').read_text(encoding='utf-8-sig').splitlines():
         name = line.split('#')[0].strip()
@@ -107,13 +114,30 @@ def configure():
         require(re.fullmatch(NAME, name), 'Invalid package: ' + name)
         if name in external or (name in local and not force):
             continue
-        if name in source and not force:
+        if name == 'libopenssl3' and 'libopenssl' in source:
+            name = 'libopenssl'
+        if name in source and not force and name not in pinned:
             local.add(name)
         else:
+            if name not in ai and not queried:
+                print('Not cached or in source: ' + name, flush=True)
+                try:
+                    ai = {**catalog(), **pinned}
+                except ConnectionError as exc:
+                    raise SystemExit(f'::error::Cannot resolve {name}: {exc}') from exc
+                queried = True
             require(name in ai and not name.startswith('kmod-'), 'Unavailable package: ' + name)
             filename, expected = ai[name]
             require(re.fullmatch(r'[\w.+~:@-]+\.ipk', filename), 'Invalid IPK filename')
-            data = fetch(filename)
+            if name in pinned:
+                require(expected and (cache / filename).is_file(), 'Missing pinned IPK: ' + filename)
+                data = (cache / filename).read_bytes()
+                print('Using openwrt.ai cache: ' + filename)
+            else:
+                try:
+                    data = fetch(filename)
+                except ConnectionError as exc:
+                    raise SystemExit(f'::error::{exc}') from exc
             digest = hashlib.sha256(data).hexdigest()
             require(not expected or digest == expected, 'Checksum mismatch: ' + name)
             meta = Parser().parsestr(member(member(data, 'control.tar.gz'), 'control').decode())
@@ -169,7 +193,10 @@ def verify():
     requested.add('kmod-mt7915-firmware')
     require(manifests, 'Missing package manifest')
     for manifest in manifests:
-        missing = requested - {s.split()[0] for s in manifest.read_text().splitlines() if s.strip()}
+        installed = {s.split()[0] for s in manifest.read_text().splitlines() if s.strip()}
+        if 'libopenssl3' in installed:
+            installed.add('libopenssl')
+        missing = requested - installed
         require(not missing, 'Missing packages: ' + str(missing))
     dest = ROOT / 'release'
     dest.mkdir(exist_ok=True)

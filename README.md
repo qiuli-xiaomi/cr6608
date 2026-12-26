@@ -28,7 +28,7 @@ luci-app-sqm
 ai:luci-app-ttyd
 ```
 
-普通包名优先从源码编译，源码没有才查 openwrt.ai。`ai:` 强制从该目录下载，添加前确认包存在。`#` 后为注释。不要填下载地址或版本。开启 LuCI 简体中文选项，并扫描可用的 `luci-i18n-*-zh-cn` 包；没有单独翻译的插件可能仍显示英文。添加插件不需要改工作流。
+优先使用项目锁定的 openwrt.ai 缓存。其他普通包名优先从源码编译，源码没有才查 openwrt.ai。`ai:` 指定使用该站软件包。`#` 后为注释。不要填下载地址或版本。开启 LuCI 简体中文选项，并扫描可用的 `luci-i18n-*-zh-cn` 包；没有单独翻译的插件可能仍显示英文。添加插件不需要改工作流。
 
 ## 软件源与校验
 
@@ -36,12 +36,15 @@ ai:luci-app-ttyd
 
 第三方来源：https://dl.openwrt.ai/packages-25.12/mipsel_24kc/kiddin9/
 
-PassWall、Xray 和 Vantage 在编译时从该目录取 IPK，切换为 OPKG 构建。优先读取 Packages.gz，有 SHA256 时比对；无索引时通过 HTTPS 目录读取包，只有下载后记录的散列，不代表独立签名认证。仅在信任该来源时运行。`sources.json` 记录实际文件名和散列。第三方源滚动更新，不能保证每次相同。
+项目使用 OPKG。`ai-cache/` 内含从上述目录下载的 13 个 IPK，包括 PassWall、Xray、Vantage 和相关依赖。上传时请保留整个目录。默认配置不需要实时访问该站，但仍需联网下载官方源码等。每次编译核对 `index.json` 中的 SHA256，不匹配就停止。缓存不会随上游自动升级；更新时要同时更新 IPK 和来自上游 Packages.gz 的对应散列。PassWall 和 Vantage 包已内置中文翻译。
+
+新增未缓存的第三方包时才在线查询 Packages.gz；无索引时通过 HTTPS 目录读取包，只有下载后记录的散列，不代表独立签名认证。仅在信任该来源时运行。`sources.json` 记录实际文件名和散列。
 
 这里使用的是编译时软件源，不是刷机后可直接更新的在线 OPKG 仓库。官方 25.12 默认使用 APK，不能混装。项目未配置第三方运行时签名密钥，不要关闭签名校验或从其他内核版本安装驱动。加包请重新编译。
 
 ## 排错
 
-- `403` 或 `Unavailable package`：检查上述目录能否访问、包名是否仍存在。索引失败后会尝试目录；两者都不可用就停止，不会默默删除 PassWall。
+- `403`、`520` 或 `Unavailable package`：查看 `Not cached or in source` 后的包名，检查是否新增了未缓存的第三方包。`Missing pinned IPK` 表示缓存文件未完整上传。
+- 此版本跳过五个未使用且存在循环依赖的 feed 配方：dnsdist（含 full）、luci-app-weechat、snort3、knot-resolver、openappid。如需这些包，须先处理对应配方的依赖问题。
 - `Not selectable` 或依赖冲突：检查刚加的插件及软件源版本。不要强制忽略依赖。第三方包与官方源码的兼容性以实际编译、上机测试为准。
 - `No unique sysupgrade image`：查日志中是否提示镜像过大，先减少额外插件。下载后可用 Windows PowerShell 的 `Get-FileHash 文件名.bin` 与 `sha256sums` 对照。

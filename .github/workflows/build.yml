@@ -42,6 +42,16 @@ jobs:
           curl -fsSL --retry 4 "$BASE/feeds.buildinfo" -o feeds.conf
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          # Unused feed recipes with self-dependencies in this release.
+          for recipe in dnsdist luci-app-weechat snort3 knot-resolver openappid; do
+            for link in package/feeds/*/"$recipe"; do
+              if [ -L "$link" ]; then
+                echo "Excluding unused recipe: $link"
+                unlink "$link"
+              fi
+            done
+          done
+          rm -f tmp/.packageinfo tmp/.config-package.in
           python3 ../scripts/build.py configure
       - name: Compile firmware
         working-directory: src
