@@ -12,7 +12,7 @@ for iface in $(uci -q show wireless | sed -n 's/^wireless\.\([^=]*\)=wifi-iface$
     [ "$(uci -q get wireless.$iface.mode)" = ap ] || continue
     dev=$(uci get wireless.$iface.device)
     uci set wireless.$iface.encryption=psk2
-    uci set wireless.$iface.key='__WIFI_PASSWORD__'
+    uci set wireless.$iface.key='123456aaa'
     uci set wireless.$iface.ssid=xiaohei
     uci set wireless.$iface.disabled=0
     uci set wireless.$dev.disabled=0

@@ -4,18 +4,18 @@
 
 ## 第一次编译
 
-1. 打开仓库 `Settings > Secrets and variables > Actions`，点击 `New repository secret`。
-2. 新增 `WIFI_PASSWORD`，填入初始无线密码（8 至 63 个可打印 ASCII 字符）。不要使用日常重要密码。
-3. 再新增 `ARCHIVE_PASSWORD`，填入独立的随机解压密码，至少 16 位，妥善保存。
-4. 本仓库只提交密码占位符，固件本身含无线密码，请勿公开解密后的固件。仅运行信任的代码。
+1. 解压项目 ZIP，打开能直接看见 `packages.txt` 的目录。Windows 资源管理器中选择“查看 > 显示 > 隐藏的项目”，确认有 `.github` 目录。
+2. 登录 GitHub，点右上角 `+ > New repository`，仓库名可填 `xiaohei-cr6608`。选择 **Private（私有）**，因为项目内含默认无线密码。注意私有仓库的 Actions 可用额度。
+3. 在新仓库点击 `uploading an existing file` 或 `Add file > Upload files`。把解压目录里的所有文件和文件夹一起拖入，点 `Commit changes`。不要只上传 ZIP，也不要多套一层文件夹。
+4. 在仓库首页确认能直接看到 `.github/workflows/build.yml`、`files/`、`local/`、`scripts/`、`packages.txt`。如果网页漏掉隐藏目录，用 GitHub Desktop 克隆仓库，将解压内容放入仓库根目录，提交并推送。
 5. 点 `Actions > Build xiaohei CR6608 > Run workflow`，选择默认分支，再点绿色 `Run workflow`。已经固定机型，不需要填写参数。
-6. 打开运行记录。显示绿色对勾后，在页面底部 `Artifacts` 下载 `xiaohei-25.12.7-CR6608`，解压后用 7-Zip 和 `ARCHIVE_PASSWORD` 打开 `firmware.7z`。红叉表示失败，展开第一个报错步骤查看原因。
+6. 打开运行记录。显示绿色对勾后，在页面底部 `Artifacts` 下载 `xiaohei-25.12.7-CR6608` 并解压。红叉表示失败，展开第一个报错步骤查看原因。
 
 ## 固件和首次连接
 
 - 先备份配置，确认有恢复方式。只有已运行兼容 OpenWrt、分区布局一致且升级校验通过的 CR6608，才考虑使用 `xiaomi_mi-router-cr6608-squashfs-sysupgrade.bin` 结尾的文件。不要强制跳过校验。首次使用这套默认值建议不保留旧配置，会清除原有设置。
 - 小米原厂系统不要直接上传这些文件。`firmware.bin` 不是小米原厂网页升级包，`initramfs-kernel.bin` 是临时启动镜像。第三方引导或改分区的设备需另外确认刷写方法。
-- 用网线接 LAN 口，电脑设为自动获取地址，打开 `http://192.168.3.1`。管理账号 `root`，项目没有设置管理密码，首次登录立即设置。双频 WiFi 名 `xiaohei`，初始密码取自 `WIFI_PASSWORD`，请尽快更换并按所在地设置无线国家代码。
+- 用网线接 LAN 口，电脑设为自动获取地址，打开 `http://192.168.3.1`。管理账号 `root`，项目没有设置管理密码，首次登录立即设置。双频 WiFi 名 `xiaohei`，初始密码 `123456aaa`，请尽快更换并按所在地设置无线国家代码。
 - 主机名和 LuCI 概览显示型号均为 `xiaohei`，底层仍为 `xiaomi,mi-router-cr6608`。默认简体中文、Vantage 主题。定时重启在“系统 > 定时重启”，默认关闭。先核对时区和时间，启用后每天按路由器时间执行，开机前十分钟跳过。该插件是项目自带的同名实现，不是第三方原包。
 - PassWall 使用 Xray 核心，未预设节点。使用前自行配置。可在编译产物的 `.manifest` 中查看实际装入的包。
 
