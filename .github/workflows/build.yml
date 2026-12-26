@@ -20,7 +20,12 @@ jobs:
           python3 scripts/build.py check
           git clone --depth 1 -b v25.12.7 https://github.com/openwrt/openwrt.git src
           cd src
-          git rev-parse HEAD | grep '^be3d18fc70'
+          expected=9b2171e9c4934faed2e074f9075c26686b55b505
+          actual=$(git rev-parse HEAD)
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::OpenWrt v25.12.7: expected $expected, got $actual"
+            exit 1
+          fi
           grep -Ex 'LINUX_VERSION-6\.12 *= *\.122' target/linux/generic/kernel-6.12
           grep -E '^KERNEL_PATCHVER *:?= *6\.12$' target/linux/ramips/Makefile
       - name: Prepare build tools
