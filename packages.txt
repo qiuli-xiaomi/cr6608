@@ -1,0 +1,12 @@
+# One package per line. ai: requires an openwrt.ai IPK.
+luci
+luci-compat
+luci-app-timereboot
+ai:luci-app-passwall
+ai:xray-core
+kmod-nft-tproxy
+kmod-nft-socket
+ai:luci-theme-vantage
+dnsmasq-full
+curl
+ca-bundle

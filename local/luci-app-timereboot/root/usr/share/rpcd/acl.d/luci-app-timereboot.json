@@ -1,0 +1,7 @@
+{
+  "luci-app-timereboot": {
+    "description": "Scheduled reboot settings",
+    "read": {"uci": ["timereboot"]},
+    "write": {"uci": ["timereboot"]}
+  }
+}

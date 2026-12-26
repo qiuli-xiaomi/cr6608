@@ -1,0 +1,9 @@
+#!/bin/sh
+[ "$(uci -q get timereboot.daily.enabled)" = 1 ] || exit 0
+read -r up rest < /proc/uptime
+[ "${up%%.*}" -ge 600 ] || exit 0
+set -- $(date '+%H %M')
+[ "$(uci -q get timereboot.daily.hour)" -eq "$1" ] || exit 0
+[ "$(uci -q get timereboot.daily.minute)" -eq "$2" ] || exit 0
+logger -t timereboot 'Scheduled reboot'
+/sbin/reboot

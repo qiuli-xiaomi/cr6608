@@ -1,0 +1,4 @@
+config schedule 'daily'
+    option enabled '0'
+    option hour '4'
+    option minute '0'

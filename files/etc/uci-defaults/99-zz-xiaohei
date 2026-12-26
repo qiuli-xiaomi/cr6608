@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+uci set system.@system[0].hostname=xiaohei
+uci set network.lan.proto=static
+uci -q delete network.lan.ipaddr || :
+uci -q delete network.lan.netmask || :
+uci add_list network.lan.ipaddr='192.168.3.1/24'
+uci set luci.main.mediaurlbase='/luci-static/vantage'
+uci set luci.main.lang='zh_cn'
+wifi config || :
+for iface in $(uci -q show wireless | sed -n 's/^wireless\.\([^=]*\)=wifi-iface$/\1/p'); do
+    [ "$(uci -q get wireless.$iface.mode)" = ap ] || continue
+    dev=$(uci get wireless.$iface.device)
+    uci set wireless.$iface.encryption=psk2
+    uci set wireless.$iface.key='__WIFI_PASSWORD__'
+    uci set wireless.$iface.ssid=xiaohei
+    uci set wireless.$iface.disabled=0
+    uci set wireless.$dev.disabled=0
+done
+for cfg in system network luci wireless; do
+    [ ! -f /etc/config/$cfg ] || uci commit "$cfg"
+done
+exit 0

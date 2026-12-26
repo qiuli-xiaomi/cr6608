@@ -1,0 +1,5 @@
+#!/bin/sh
+mkdir -p /etc/crontabs
+grep -qF '/usr/libexec/timereboot' /etc/crontabs/root 2>/dev/null ||
+    echo '* * * * * /usr/libexec/timereboot' >> /etc/crontabs/root || exit 1
+/etc/init.d/cron enable
