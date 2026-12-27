@@ -178,6 +178,16 @@ def configure():
     Path('sources.json').write_text(json.dumps({'feed': FEED, 'ipks': external}, indent=2))
 
 
+def verify_device(meta):
+    # With non-default compatibility versions, the legacy list can contain migration warnings.
+    devices = meta.get('new_supported_devices', meta.get('supported_devices'))
+    version = meta.get('version', {})
+    require(isinstance(devices, list) and 'xiaomi,mi-router-cr6608' in devices
+            and version.get('target') == 'ramips/mt7621' and version.get('board') == PROFILE,
+            'Wrong device metadata: ' + json.dumps(meta))
+    print('Verified CR6608 image:', version, 'compat:', meta.get('compat_version'))
+
+
 def verify():
     headers = list(Path('build_dir').glob('target-*/linux-ramips_mt7621/linux-6.12.122/include/generated/compile.h'))
     require(any('"395392372"' in f.read_text() and '"xiaohei"' in f.read_text() for f in headers),
@@ -187,7 +197,7 @@ def verify():
     upgrades = [f for f in images if f.name.endswith('-squashfs-sysupgrade.bin')]
     require(len(upgrades) == 1, 'No unique sysupgrade image; check flash size and profile')
     meta = json.loads(subprocess.check_output(['staging_dir/host/bin/fwtool', '-i', '-', str(upgrades[0])]))
-    require('xiaomi,mi-router-cr6608' in meta['supported_devices'], 'Wrong device metadata')
+    verify_device(meta)
     manifests = list(out.glob('*.manifest'))
     requested = set(json.loads(Path('requested.json').read_text()))
     requested.add('kmod-mt7915-firmware')
